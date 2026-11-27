@@ -1,0 +1,127 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model BrandKit {
+  id              String   @id @default("default")
+  name            String   @default("Brand Studio")
+  tagline         String   @default("Smart Growth Marketing")
+  primaryColor    String   @default("#6366F1")
+  accentColor     String   @default("#F59E0B")
+  backgroundColor String   @default("#0F172A")
+  toneOfVoice     String   @default("Profesional, energik, persuasif, mudah dipahami")
+  targetAudience  String   @default("Pebisnis UMKM, digital marketer, dan generasi produktif 22-40 tahun")
+  defaultCta      String   @default("Coba Sekarang - Link di Bio!")
+  defaultHashtags String   @default("#marketing #bisnisdigital #kontenkreatif #otomasi")
+  language        String   @default("Indonesian")
+  updatedAt       DateTime @updatedAt
+}
+
+model Source {
+  id                 String           @id @default(cuid())
+  name               String
+  type               String
+  url                String?
+  rawContent         String?
+  lastExtractedTitle String?
+  lastExtractedBody  String?
+  lastSyncedAt       DateTime?
+  isActive           Boolean          @default(true)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  rules              AutomationRule[]
+  contents           ContentItem[]
+}
+
+model Channel {
+  id           String        @id @default(cuid())
+  name         String
+  platform     String
+  configJson   String        @default("{}")
+  isActive     Boolean       @default(true)
+  dryRun       Boolean       @default(true)
+  lastSentAt   DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  deliveryLogs DeliveryLog[]
+}
+
+model AutomationRule {
+  id               String        @id @default(cuid())
+  name             String
+  sourceId         String
+  source           Source        @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  contentType      String        @default("BOTH")
+  style            String        @default("VIRAL_HOOK")
+  cronExpression   String        @default("0 9 * * *")
+  approvalMode     String        @default("REQUIRE_APPROVAL")
+  targetChannelIds String        @default("[]")
+  isActive         Boolean       @default(true)
+  lastRunAt        DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  contents         ContentItem[]
+}
+
+model ContentItem {
+  id               String          @id @default(cuid())
+  sourceId         String?
+  source           Source?         @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  ruleId           String?
+  rule             AutomationRule? @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+  contentType      String
+  style            String
+  status           String          @default("PENDING_APPROVAL")
+  title            String
+  hook             String
+  headline         String
+  subheadline      String
+  keyPointsJson    String          @default("[]")
+  cta              String
+  caption          String
+  hashtags         String
+  visualPrompt     String
+  storyboardJson   String          @default("[]")
+  assetUrl         String?
+  thumbnailUrl     String?
+  scheduledFor     DateTime?
+  publishedAt      DateTime?
+  targetChannelIds String          @default("[]")
+  errorMessage     String?
+  aiProvider       String          @default("LOCAL_TEMPLATE")
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  deliveryLogs     DeliveryLog[]
+}
+
+model JobLog {
+  id           String    @id @default(cuid())
+  jobType      String
+  queueMode    String    @default("BULLMQ")
+  status       String    @default("PENDING")
+  payloadJson  String    @default("{}")
+  resultJson   String?
+  errorMessage String?
+  attempts     Int       @default(0)
+  startedAt    DateTime?
+  completedAt  DateTime?
+  createdAt    DateTime  @default(now())
+}
+
+model DeliveryLog {
+  id            String      @id @default(cuid())
+  contentItemId String
+  contentItem   ContentItem @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  channelId     String
+  channel       Channel     @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  platform      String
+  status        String
+  responseJson  String?
+  errorMessage  String?
+  sentAt        DateTime    @default(now())
+}
